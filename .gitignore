@@ -1,0 +1,16 @@
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.venv/
+.env*
+.DS_Store
+Thumbs.db
+build/
+data/
+*.csv
+!results/deciles.csv
+*.xlsx
+*.parquet
+*.zip
+*.pkl
+*.joblib

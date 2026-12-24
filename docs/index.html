@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Explore how well a logistic regression model ranked 12,000 ad impressions. Compare observed click rates and capture with a random ranking.">
+<title>Digital Advertising Click Prediction · Ghazale Soleimani</title>
+<style>
+:root{--navy:#102f41;--sea:#006f66;--teal:#89e4cf;--sub:#4b6371;--rule:#d2dfdf;--paper:#f4f8f7}
+*{box-sizing:border-box}
+body{background:var(--paper);color:var(--navy);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;margin:0;font-variant-numeric:tabular-nums}
+main,nav,footer{width:min(1136px,92%);margin:auto}
+a{color:var(--sea);text-underline-offset:4px;font-weight:650}
+a:hover{text-decoration-thickness:2px}
+header{background:white;border-bottom:1px solid var(--rule)}
+nav,.line,.key,footer{display:flex;align-items:center;justify-content:space-between}
+nav{padding:17px 0;font-size:14px}
+.brand{display:flex;align-items:center;font-weight:700;letter-spacing:-.02em;font-size:17px}
+.brand svg{margin-right:10px}
+nav a{text-decoration:none;padding:5px 0}
+nav a:hover{text-decoration:underline}
+h1,h2,p{margin:0}
+h1{font-size:clamp(31px,4.6vw,48px);letter-spacing:-.046em;line-height:1.12;margin:6px 0 10px}
+h2{font-size:20px;letter-spacing:-.02em}
+.intro{padding:31px 0 26px}
+.label{text-transform:uppercase;color:var(--sea);font-size:12px;letter-spacing:.115em;font-weight:700}
+.intro p,.notes p,.muted{color:var(--sub)}
+.grid{display:grid;grid-template-columns:minmax(0,1.78fr) minmax(330px,1fr);gap:20px;align-items:stretch}
+.plot,.panel,details{border-radius:18px;padding:clamp(18px,2.4vw,30px);min-width:0}
+.plot,details{background:white;border:1px solid var(--rule)}
+.panel{background:var(--navy);color:white;display:flex;flex-direction:column;justify-content:space-between}
+.control{display:flex;align-items:center;margin-top:8px}
+.line{flex-wrap:wrap;gap:8px}
+label{font-weight:700;font-size:18px;letter-spacing:-.015em}
+output{background:#def5ed;color:#00594e;font-weight:700;padding:4px 12px;border-radius:8px;font-size:17px}
+input[type=range]{width:100%;min-width:0;cursor:pointer;accent-color:var(--sea);height:40px;margin:0 14px}
+button{flex:0 0 40px;width:40px;height:40px;border:1px solid #bad2d0;border-radius:50%;background:white;color:var(--sea);font-size:23px;cursor:pointer;line-height:1;padding:0}
+button:disabled{opacity:.4;cursor:default}
+button:enabled:hover{background:#e7f6f2}
+:focus-visible{outline:3px solid #b46d05;outline-offset:3px}
+.key{justify-content:flex-start;flex-wrap:wrap;font-size:13px;color:var(--sub);border-top:1px solid var(--rule);margin:16px 0 10px;padding-top:15px}
+.key span{margin:0 18px 3px 0;display:flex;align-items:center}
+.key span::before{content:"";width:22px;margin-right:7px;border-top:3px solid var(--sea)}
+.key span+span::before{border-top:2px dashed #778c9b}
+.axis{font-size:13px;color:var(--sub);font-weight:600}
+#chart{display:block;width:100%;height:clamp(220px,23vw,292px);overflow:visible}
+.center{text-align:center}
+.panel .label,.panel strong{color:var(--teal)}
+#capture{font-size:clamp(51px,5.7vw,72px);font-weight:650;letter-spacing:-.05em;line-height:1.15;display:block;margin:8px 0 3px}
+#summary{font-size:17px;line-height:1.45}
+#expected,.panel .body{font-size:14px;color:#cfdfeb}
+#expected{margin-top:9px}
+.rates{display:grid;grid-template-columns:1fr 1fr;margin:22px 0;padding:19px 0;border-top:1px solid #41606f;border-bottom:1px solid #41606f}
+.rates div+div{border-left:1px solid #41606f;padding-left:17px}
+.rates b{display:block;font-size:27px;letter-spacing:-.02em}
+.rates span{color:#d8e7ef;font-size:13px}
+.panel h2{font-size:17px;margin-bottom:5px}
+.notes{display:grid;grid-template-columns:1fr 1fr;gap:40px;margin:26px 0 24px}
+.notes h2{font-size:17px;margin-bottom:4px}
+.notes p,details{font-size:14px}
+details{padding:13px 20px}
+summary{cursor:pointer;font-weight:650;color:var(--sea)}
+table{width:100%;text-align:right;border-collapse:collapse;margin:14px 0;font-size:14px}
+th,td{padding:7px 5px;border-bottom:1px solid var(--rule)}
+th:first-child,td:first-child{text-align:left}
+tr.active{background:#e3f7ef;color:#00584d;font-weight:700}
+footer{padding:22px 0 28px;flex-wrap:wrap;font-size:13px;color:var(--sub);gap:10px}
+footer a{margin-right:15px}
+@media(max-width:820px){
+.grid,.notes{grid-template-columns:1fr;gap:15px}.notes{margin:18px 0}.intro{padding:20px 0}.panel{padding:22px}
+.panel #capture{font-size:46px}.rates{margin:14px 0;padding:10px 0}.rates b{font-size:23px}
+nav{padding:12px 0}.brand{font-size:15px}.intro p{font-size:15px}#chart{height:207px}
+}
+@media(max-width:520px){
+.plot{padding:15px}.brand svg{margin-right:7px}label{font-size:15px}output{font-size:15px;padding:4px 9px}
+.key{font-size:12px;margin:8px 0;padding-top:12px}.key span{margin-right:12px}
+#chart{height:170px}.axis{font-size:12px}.label{font-size:11px}
+table{font-size:12px}th,td{padding:6px 2px}details{padding:12px}.intro p{font-size:14px}
+}
+</style>
+</head>
+<body>
+<header><nav aria-label="Project navigation"><div class="brand">
+<svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect width="30" height="30" rx="8" fill="#102f41"/><path d="M6 22V15H10V22ZM13 22V11H17V22ZM20 22V7H24V22Z" fill="#89e4cf"/></svg>
+Ghazale Soleimani</div>
+<a href="https://github.com/ghazalesole/digital-ad-click-prediction">GitHub project ↗</a></nav></header>
+<main>
+<section class="intro">
+<div class="label">Digital advertising &nbsp; / &nbsp; Click prediction</div>
+<h1>Where did the clicks fall?</h1>
+<p>Rank 12,000 validation impressions by predicted click probability. Adjust the cutoff to see how many of the 162 clicks fell in the top group.</p>
+</section>
+<noscript>Enable JavaScript to explore the rankings, or review the <a href="https://github.com/ghazalesole/digital-ad-click-prediction/blob/main/results/deciles.csv">aggregate counts</a>.</noscript>
+<div class="grid">
+<section class="plot" aria-label="Explore the ranking">
+<div class="line"><label for="share">Share of impressions</label><output id="choice" for="share">Top 10%</output></div>
+<div class="control"><button type="button" id="less" aria-label="Reduce cutoff by 10 percentage points">−</button>
+<input id="share" type="range" min="10" max="100" step="10" value="10">
+<button type="button" id="more" aria-label="Increase cutoff by 10 percentage points">+</button></div>
+<div class="key"><span>Logistic regression</span><span>Random ranking</span></div>
+<div class="axis">Share of all clicks</div>
+<svg id="chart" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Cumulative gains curve"></svg>
+<p class="axis center">Share of impressions, highest scores first</p>
+</section>
+<section class="panel" aria-live="polite" aria-atomic="true" aria-label="Selected group results">
+<div><div class="label" id="selected"></div><strong id="capture"></strong><p id="summary"></p><p id="expected"></p></div>
+<div class="rates"><div><b id="ctr"></b><span>Click-through rate</span></div><div><b id="lift"></b><span>Rate vs. average</span></div></div>
+<div><h2 id="expand"></h2><p class="body" id="margin"></p></div>
+</section></div>
+<div class="notes">
+<section><h2>What would I test?</h2><p>A wider cutoff includes more clicks but lowers the average click rate. I would compare the ranking with current targeting at equal spend and measure cost per conversion. These historical clicks alone cannot establish a campaign's impact.</p></section>
+<section><h2>How the ranking was evaluated</h2><p>Our three-person team entered a Purdue data mining competition. This follow-up uses a reconstructed logistic regression baseline on the original 20% validation split. The overall click rate was 1.35%. Kaggle scored the team’s submissions on separate data.</p></section>
+</div>
+<details><summary>Compare all ten cutoffs</summary>
+<table aria-label="Cumulative results by share of impressions"><thead><tr><th>Top share</th><th>Impressions</th><th>Clicks</th><th>Capture</th><th>Click rate</th></tr></thead><tbody id="table"></tbody></table>
+<p class="muted">Each step includes another 1,200 impressions. Capture is the fraction of all clicks within the selection. Click rate is the fraction of selected impressions that received a click. The dashed line shows the expected result of random sampling.</p></details>
+</main>
+<footer><span>Ghazale Soleimani &nbsp;·&nbsp; Purdue University &nbsp;·&nbsp; Fall 2026</span><span>
+<a href="https://github.com/ghazalesole/digital-ad-click-prediction/blob/main/analysis/methods.md">Model details</a>
+<a href="https://github.com/ghazalesole/digital-ad-click-prediction/blob/main/results/deciles.csv">Aggregate data</a></span></footer>
+<script type="application/json" id="deciles">[{"decile":1,"impressions":1200,"clicks":84},{"decile":2,"impressions":1200,"clicks":18},{"decile":3,"impressions":1200,"clicks":21},{"decile":4,"impressions":1200,"clicks":7},{"decile":5,"impressions":1200,"clicks":10},{"decile":6,"impressions":1200,"clicks":7},{"decile":7,"impressions":1200,"clicks":2},{"decile":8,"impressions":1200,"clicks":6},{"decile":9,"impressions":1200,"clicks":2},{"decile":10,"impressions":1200,"clicks":5}]</script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const bands=JSON.parse($('deciles').textContent);
+const sums=[{n:0,c:0}];
+for (const band of bands){
+  const p=sums[sums.length-1];
+  sums.push({n:p.n+band.impressions,c:p.c+band.clicks});
+}
+const total=sums[bands.length];
+const num=n=>n.toLocaleString('en-US');
+const pct=(p,d=1)=>(p*100).toFixed(d)+'%';
+const share=$('share');
+function draw(i){
+  const area=$('chart'), W=area.clientWidth, H=area.clientHeight;
+  if(!W || !H) return;
+  const X=t=>41+(W-61)*t,Y=t=>H-28-(H-46)*t;
+  const point=(x,y)=>X(x)+','+Y(y);
+  const pts=sums.map(s=>point(s.n/total.n,s.c/total.c));
+  let g='<g fill="#4b6371" font-family="Arial,sans-serif" font-size="12">';
+  for(let j=0;j<=100;j+=20){
+    const x=X(j/100),y=Y(j/100);
+    g+='<line x1="41" y1="'+y+'" x2="'+X(1)+'" y2="'+y+'" stroke="#dce6e6"/><text x="34" y="'+(y+4)+'" text-anchor="end">'+j+'%</text><text x="'+x+'" y="'+(H-7)+'" text-anchor="middle">'+j+'%</text>';
+  }
+  const s=sums[i], x=X(s.n/total.n),y=Y(s.c/total.c);
+  g+='<polygon points="'+pts.slice(0,i+1).join(' ')+' '+point(s.n/total.n,0)+'" fill="#15a888" fill-opacity=".11"/>';
+  g+='<polyline points="'+pts[0]+' '+pts[10]+'" fill="none" stroke="#778c9b" stroke-dasharray="6 5" stroke-width="2"/>';
+  g+='<polyline points="'+pts.join(' ')+'" fill="none" stroke="#00796c" stroke-linejoin="round" stroke-width="3.5"/>';
+  g+='<line x1="'+x+'" x2="'+x+'" y1="'+y+'" y2="'+Y(0)+'" stroke="#00796c" stroke-dasharray="4 4"/>';
+  for(let k=1;k<=10;k++){
+    g+='<circle cx="'+X(sums[k].n/total.n)+'" cy="'+Y(sums[k].c/total.c)+'" r="'+(k===i?7:3.5)+'" fill="#00796c" stroke="white" stroke-width="1.5"/>';
+  }
+  area.innerHTML=g+'</g>';
+  area.setAttribute('aria-label','Top '+i*10+'% contain '+pct(s.c/total.c)+' of the clicks. Random expectation '+i*10+'%. See the table for all cutoffs.');
+}
+function update(){
+  const i=Number(share.value)/10,s=sums[i],rate=s.c/s.n,top='Top '+i*10+'%';
+  $('choice').textContent=top;
+  share.setAttribute('aria-valuetext',top+' of ranked impressions');
+  $('less').disabled=i===1;
+  $('more').disabled=i===10;
+  $('selected').textContent=top+' of impressions';
+  $('capture').textContent=pct(s.c/total.c);
+  $('summary').textContent='of all clicks ('+s.c+' of '+total.c+') fell within these '+num(s.n)+' impressions.';
+  $('expected').textContent='A random sample of this size would contain '+Number((s.n*total.c/total.n).toFixed(1))+' clicks on average.';
+  $('ctr').textContent=pct(rate,2);
+  $('lift').textContent=(rate/(total.c/total.n)).toFixed(2)+'×';
+  const band=bands[Math.min(i,9)];
+  $('expand').textContent=i===10?'Last 10% of impressions':'What about the next 10%?';
+  $('margin').textContent='The '+(i===10?'last':'next')+' '+num(band.impressions)+' impressions contained '+band.clicks+' clicks, a '+pct(band.clicks/band.impressions,2)+' click rate.';
+  $('table').innerHTML=sums.slice(1).map((r,k)=>'<tr class="'+(i===k+1?'active':'')+'"><th scope="row">'+(k+1)*10+'%</th><td>'+num(r.n)+'</td><td>'+r.c+'</td><td>'+pct(r.c/total.c)+'</td><td>'+pct(r.c/r.n,2)+'</td></tr>').join('');
+  draw(i);
+}
+share.addEventListener('input',update);
+$('more').onclick=()=>{share.stepUp();update()};
+$('less').onclick=()=>{share.stepDown();update()};
+window.addEventListener('resize',()=>draw(Number(share.value)/10));
+update();
+</script>
+</body>
+</html>
