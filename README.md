@@ -4,7 +4,7 @@
 
 **[Explore the interactive chart](https://ghazalesole.github.io/digital-ad-click-prediction/)** · [Model comparisons](analysis/methods.md) · [Python baseline](analysis/baseline.py) · [Aggregate data](results/deciles.csv)
 
-**My role on a three-person team.** I built and evaluated the prediction models and worked with my teammates throughout the competition. Reducing LightGBM’s maximum leaf count from 31 to 4 raised its mean cross-validation ROC-AUC from **0.7748 to 0.7922**. Our team’s three-model submission scored **0.83251** on Kaggle’s public leaderboard.
+**My role on a three-person team.** I built and evaluated logistic regression, CatBoost and LightGBM models. Reducing LightGBM’s maximum leaf count from 31 to 4 raised its mean cross-validation ROC-AUC from **0.7748 to 0.7922**. Our team’s early three-model ensemble scored **0.83251** on Kaggle’s public leaderboard. We used a different blend for the final submission.
 
 ## How many clicks fell in the top 10% of ranked impressions?
 
